@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Camera Capabilities</title>
+</head>
+<body>
+<h1>Camera Capabilities</h1>
+<ul id="cameraList"></ul>
+
+<script>
+async function getCameraCapabilities() {
+  // Request camera access first
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    const videoTracks = stream.getVideoTracks();
+    
+    // Enumerate video input devices
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videoDevices = devices.filter(d => d.kind === "videoinput");
+    
+    const list = document.getElementById("cameraList");
+    list.innerHTML = "";
+
+    for (const device of videoDevices) {
+      // Try opening the device specifically
+      const track = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: { exact: device.deviceId } }
+      }).then(s => s.getVideoTracks()[0]);
+      
+      const capabilities = track.getCapabilities();
+      const settings = track.getSettings();
+
+      const li = document.createElement("li");
+      li.innerHTML = `<strong>${device.label || "Unnamed Camera"}</strong>
+                      <pre>Capabilities: ${JSON.stringify(capabilities, null, 2)}
+Settings: ${JSON.stringify(settings, null, 2)}</pre>`;
+      list.appendChild(li);
+
+      // Stop the track to free the camera
+      track.stop();
+    }
+
+  } catch (err) {
+    console.error(err);
+    alert("Camera access denied or not supported.");
+  }
+}
+
+getCameraCapabilities();
+</script>
+</body>
+</html>
